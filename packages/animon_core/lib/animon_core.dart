@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
+
+/// Pure Dart core for Animon: genome, simulation, dataset and manifest models.
+library;
+
+export 'src/dataset/dataset.dart';
+export 'src/manifest/manifest.dart';
+export 'src/model/genome.dart';
+export 'src/model/pet_state.dart';
+export 'src/simulation/simulator.dart';
+export 'src/util/rng.dart';

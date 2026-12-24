@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Stub training configuration; values mirror examples/manifests/basic.yaml.
+manifest: ../examples/manifests/basic.yaml
+dataset: null # path to JSONL dataset
+epochs: 10
+batch_size: 64
+learning_rate: 0.001
+quantization:
+  format: int8
+  target_runtime: tflm
+output: exports/model.tflite

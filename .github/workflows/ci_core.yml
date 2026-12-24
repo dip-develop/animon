@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+name: CI (core)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Pub get (workspace)
+        run: flutter pub get || dart pub get
+        working-directory: packages/animon_core
+      - name: Analyze
+        run: dart analyze
+        working-directory: packages/animon_core
+      - name: Test animon_core
+        run: dart test
+        working-directory: packages/animon_core
+      - name: Pub get tools
+        run: dart pub get
+        working-directory: packages/animon_tools
+      - name: Analyze tools
+        run: dart analyze
+        working-directory: packages/animon_tools
+      - name: Test animon_tools
+        run: dart test
+        working-directory: packages/animon_tools
+      - name: Validate canonical manifest
+        run: dart run animon_tools:manifest_validate examples/manifests/basic.yaml

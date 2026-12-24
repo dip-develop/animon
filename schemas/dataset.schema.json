@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://animon.dev/schemas/dataset.schema.json",
+  "title": "Animon dataset row",
+  "description": "One JSONL row: 17 normalized inputs (x0..x16) followed by 9 outputs (y0..y8), in manifest index order.",
+  "type": "object",
+  "required": [
+    "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9",
+    "x10", "x11", "x12", "x13", "x14", "x15", "x16",
+    "y0", "y1", "y2", "y3", "y4", "y5", "y6", "y7", "y8"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "x0": { "type": "number", "description": "species_id (genome)" },
+    "x1": { "type": "number", "description": "temperament (genome)" },
+    "x2": { "type": "number", "description": "stubbornness (genome)" },
+    "x3": { "type": "number", "description": "empathy (genome)" },
+    "x4": { "type": "number", "description": "metabolism (genome)" },
+    "x5": { "type": "number", "description": "curiosity (genome)" },
+    "x6": { "type": "number", "description": "age, normalized 0..1" },
+    "x7": { "type": "number", "description": "hunger, normalized 0..1" },
+    "x8": { "type": "number", "description": "energy, normalized 0..1" },
+    "x9": { "type": "number", "description": "health, normalized 0..1" },
+    "x10": { "type": "number", "description": "hygiene, normalized 0..1" },
+    "x11": { "type": "number", "description": "happiness, normalized 0..1" },
+    "x12": { "type": "number", "description": "stress, normalized 0..1" },
+    "x13": { "type": "number", "description": "discipline, normalized 0..1" },
+    "x14": { "type": "number", "description": "trust, normalized 0..1" },
+    "x15": { "type": "number", "description": "time_since_interaction, linear-normalized (full scale 24h)" },
+    "x16": { "type": "number", "description": "circadian_offset, sinusoid-normalized, range -1..1" },
+    "y0": { "type": "number", "description": "feed logit/prob (softmax head)" },
+    "y1": { "type": "number", "description": "play (softmax head)" },
+    "y2": { "type": "number", "description": "sleep (softmax head)" },
+    "y3": { "type": "number", "description": "clean (softmax head)" },
+    "y4": { "type": "number", "description": "discipline_check (softmax head)" },
+    "y5": { "type": "number", "description": "soothe (softmax head)" },
+    "y6": { "type": "number", "description": "idle (softmax head)" },
+    "y7": { "type": "number", "minimum": 0, "maximum": 1, "description": "urgency (sigmoid head)" },
+    "y8": { "type": "number", "minimum": 0, "maximum": 1, "description": "mood_valence (sigmoid head)" }
+  }
+}

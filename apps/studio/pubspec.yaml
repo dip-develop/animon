@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+name: studio
+description: Animon studio — Flutter companion app for managing instances, datasets and training.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.6.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.0.0
+  animon_core:
+    path: ../../packages/animon_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/presets/default_manifest.yaml

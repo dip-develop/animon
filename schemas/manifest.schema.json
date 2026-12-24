@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://animon.dev/schemas/manifest.schema.json",
+  "title": "Animon manifest",
+  "description": "Structure of an Animon instance-class manifest. YAML is canonical; this schema describes the equivalent JSON structure.",
+  "type": "object",
+  "required": ["schema_version", "genome", "inputs", "outputs", "simulation", "model", "dataset"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "genome": {
+      "type": "object",
+      "required": ["fixed_at_birth", "genes"],
+      "additionalProperties": false,
+      "properties": {
+        "fixed_at_birth": { "type": "boolean" },
+        "genes": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": ["name", "index", "range"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "index": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "range": { "$ref": "#/$defs/unitRange" }
+            }
+          }
+        }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 17,
+      "maxItems": 17,
+      "items": {
+        "type": "object",
+        "required": ["name", "group", "index", "type", "range", "normalization"],
+        "properties": {
+          "name": { "type": "string" },
+          "group": { "enum": ["genome", "dynamic", "learned"] },
+          "index": { "type": "integer", "minimum": 0, "maximum": 16 },
+          "type": { "enum": ["float", "int", "bool"] },
+          "range": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "derived_from": { "type": "string" },
+          "raw_unit": { "type": "string" },
+          "normalization": {
+            "type": "object",
+            "required": ["kind"],
+            "properties": {
+              "kind": { "enum": ["identity", "linear", "sinusoid"] },
+              "params": { "type": "object" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "required": ["name", "index", "head"],
+        "properties": {
+          "name": { "type": "string" },
+          "index": { "type": "integer", "minimum": 0, "maximum": 8 },
+          "head": { "enum": ["softmax", "sigmoid"] },
+          "range": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "simulation": {
+      "type": "object",
+      "required": ["timestep_seconds", "lifespan_days", "decay", "evolution", "offline_catchup"],
+      "properties": {
+        "timestep_seconds": { "type": "integer", "minimum": 1 },
+        "lifespan_days": { "type": "integer", "minimum": 1 },
+        "decay": { "type": "object" },
+        "evolution": { "type": "object" },
+        "offline_catchup": {
+          "type": "object",
+          "required": ["enabled", "source", "max_steps_per_boot"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "source": { "type": "string" },
+            "max_steps_per_boot": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "required": ["architecture", "input_size", "hidden_layers", "heads", "quantization"],
+      "additionalProperties": false,
+      "properties": {
+        "architecture": { "const": "mlp" },
+        "input_size": { "const": 17 },
+        "hidden_layers": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 1
+        },
+        "heads": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["type", "size", "output_indices"],
+            "additionalProperties": false,
+            "properties": {
+              "type": { "enum": ["softmax", "sigmoid"] },
+              "size": { "type": "integer", "minimum": 1 },
+              "output_indices": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 0, "maximum": 8 },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        "quantization": {
+          "type": "object",
+          "required": ["format", "target_runtime"],
+          "additionalProperties": false,
+          "properties": {
+            "format": { "const": "int8" },
+            "target_runtime": { "type": "string" }
+          }
+        }
+      }
+    },
+    "dataset": {
+      "type": "object",
+      "required": ["format", "columns_order", "min_samples", "train_val_split"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "jsonl" },
+        "columns_order": { "type": "string" },
+        "min_samples": { "type": "integer", "minimum": 1 },
+        "train_val_split": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    }
+  },
+  "$defs": {
+    "unitRange": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2
+    }
+  }
+}

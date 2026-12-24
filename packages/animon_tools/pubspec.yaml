@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+name: animon_tools
+description: CLI tools for Animon — manifest validation, dataset linting, golden vectors, manifest diffing.
+version: 0.1.0
+repository: https://github.com/dip-develop/animon
+
+environment:
+  sdk: ^3.6.0
+
+resolution: workspace
+
+executables:
+  manifest_validate: manifest_validate
+  dataset_lint: dataset_lint
+  golden_test: golden_test
+  manifest_diff: manifest_diff
+
+dependencies:
+  args: ^2.5.0
+  path: ^1.9.0
+  yaml: ^3.1.2
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0

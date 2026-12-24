@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+name: CI (studio)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Pub get
+        run: flutter pub get
+        working-directory: apps/studio
+      - name: Analyze
+        run: flutter analyze
+        working-directory: apps/studio
+      - name: Test
+        run: flutter test
+        working-directory: apps/studio

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+name: CI (firmware)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# TODO: add host-based golden-vector tests once the C simulation exists:
+# replay examples/test_vectors/*.yaml through the C simulator and compare
+# against expected outputs (see ARCHITECTURE.md sync protocol).
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Firmware CI placeholder — no build yet."

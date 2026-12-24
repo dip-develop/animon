@@ -1,0 +1,34 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+!packages/*/pubspec.lock
+coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+dist/
+training/checkpoints/
+training/exports/*.tflite
+
+# ESP-IDF
+firmware/**/build/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+.partitions_bin/
+
+# Editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

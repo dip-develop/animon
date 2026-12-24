@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+name: animon_workspace
+description: Dart workspace root for the Animon monorepo.
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+
+workspace:
+  - packages/animon_core
+  - packages/animon_tools
+  - apps/studio

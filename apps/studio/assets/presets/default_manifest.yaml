@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: Apache-2.0
+# Canonical Animon manifest example. Validated by schemas/manifest.schema.json.
+schema_version: "1.0.0"
+
+genome:
+  fixed_at_birth: true
+  genes:
+    - { name: species_id, index: 0, range: [0.0, 1.0] }
+    - { name: temperament, index: 1, range: [0.0, 1.0] }
+    - { name: stubbornness, index: 2, range: [0.0, 1.0] }
+    - { name: empathy, index: 3, range: [0.0, 1.0] }
+    - { name: metabolism, index: 4, range: [0.0, 1.0] }
+    - { name: curiosity, index: 5, range: [0.0, 1.0] }
+
+inputs:
+  # Genome group (indices 0-5), identity normalization.
+  - { name: species_id, group: genome, index: 0, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: temperament, group: genome, index: 1, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: stubbornness, group: genome, index: 2, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: empathy, group: genome, index: 3, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: metabolism, group: genome, index: 4, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: curiosity, group: genome, index: 5, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  # Dynamic group (indices 6-12).
+  - { name: age, group: dynamic, index: 6, type: float, range: [0.0, 1.0], derived_from: "age_days / lifespan_days", normalization: { kind: identity } }
+  - { name: hunger, group: dynamic, index: 7, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: energy, group: dynamic, index: 8, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: health, group: dynamic, index: 9, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: hygiene, group: dynamic, index: 10, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: happiness, group: dynamic, index: 11, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: stress, group: dynamic, index: 12, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  # Learned group (indices 13-16).
+  - { name: discipline, group: learned, index: 13, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - { name: trust, group: learned, index: 14, type: float, range: [0.0, 1.0], normalization: { kind: identity } }
+  - name: time_since_interaction
+    group: learned
+    index: 15
+    type: float
+    range: [0.0, 1.0]
+    raw_unit: hours
+    normalization: { kind: linear, params: { full_scale_hours: 24.0 } }
+  - name: circadian_offset
+    group: learned
+    index: 16
+    type: float
+    range: [-1.0, 1.0]
+    normalization:
+      kind: sinusoid
+      params:
+        formula: "sin(2*pi*(hour_of_day - phase_shift) / 24)"
+        phase_shift_hours: 0.0
+
+outputs:
+  # Head A: softmax over actions (indices 0-6).
+  - { name: feed, index: 0, head: softmax }
+  - { name: play, index: 1, head: softmax }
+  - { name: sleep, index: 2, head: softmax }
+  - { name: clean, index: 3, head: softmax }
+  - { name: discipline_check, index: 4, head: softmax }
+  - { name: soothe, index: 5, head: softmax }
+  - { name: idle, index: 6, head: softmax }
+  # Head B: sigmoid scalars (indices 7-8).
+  - { name: urgency, index: 7, head: sigmoid, range: [0, 1] }
+  - { name: mood_valence, index: 8, head: sigmoid, range: [0, 1] }
+
+simulation:
+  timestep_seconds: 60
+  lifespan_days: 365
+  decay:
+    hunger_per_hour:
+      base: 0.04
+      genome_modifier: { gene: metabolism, modifier_strength: 0.5 }
+    energy_regen_per_hour:
+      base: 0.02
+      awake_penalty_stress: 0.3
+    hygiene_decay_per_hour:
+      base: 0.015
+    health_drain:
+      hunger_threshold: 0.8
+      hygiene_threshold: 0.4
+      rate_per_hour_above_thresholds: 0.02
+    stress_relax_per_hour:
+      base: 0.01
+    happiness_drift:
+      toward_neutral_rate: 0.005
+      stimuli:
+        play: 0.15
+        petting: 0.1
+        neglect_penalty: -0.02
+  evolution:
+    stages:
+      - { name: baby, age_fraction: [0, 0.15] }
+      - { name: teen, age_fraction: [0.15, 0.40] }
+      - { name: adult, age_fraction: [0.40, 0.80] }
+      - { name: sage, age_fraction: [0.80, 1.0] }
+    archetypes:
+      companion:
+        traits: { empathy: high, trust_growth: fast }
+      rebel:
+        traits: { stubbornness: high, discipline_decay: high }
+      anxious:
+        traits: { stress_gain: high, soothe_sensitivity: high }
+      disciplined:
+        traits: { discipline_growth: fast, curiosity: low_bias }
+    # archetype_selection: nearest-neighbor match between genome genes and
+    # archetype trait profiles, resolved once at birth and frozen thereafter.
+  offline_catchup:
+    enabled: true
+    source: rtc
+    max_steps_per_boot: 8640
+
+model:
+  architecture: mlp
+  input_size: 17
+  hidden_layers: [32, 32]
+  heads:
+    - { type: softmax, size: 7, output_indices: [0, 6] }
+    - { type: sigmoid, size: 2, output_indices: [7, 8] }
+  quantization:
+    format: int8
+    target_runtime: "tflm|espdl"
+
+dataset:
+  format: jsonl
+  columns_order: "inputs.index + outputs.index"
+  min_samples: 10000
+  train_val_split: [0.9, 0.1]
