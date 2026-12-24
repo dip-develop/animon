@@ -11,12 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      # The Dart workspace includes apps/studio (Flutter SDK dependency), so
+      # resolution needs the Flutter SDK even for pure-Dart packages.
+      - uses: subosito/flutter-action@v2
         with:
-          sdk: stable
+          channel: stable
       - name: Pub get (workspace)
-        run: flutter pub get || dart pub get
-        working-directory: packages/animon_core
+        run: flutter pub get
       - name: Analyze
         run: dart analyze
         working-directory: packages/animon_core

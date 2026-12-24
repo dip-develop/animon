@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-/// Structural validation of Animon manifests against
-/// schemas/manifest.schema.json rules (implemented manually so the tool has
-/// no JSON Schema dependency).
+/// CLI helpers for Animon manifests. Structural and semantic validation is
+/// delegated to animon_core's manifest loader and validator.
 library;
 
 export 'src/validator.dart';

@@ -3,6 +3,7 @@ name: animon_tools
 description: CLI tools for Animon — manifest validation, dataset linting, golden vectors, manifest diffing.
 version: 0.1.0
 repository: https://github.com/dip-develop/animon
+publish_to: none
 
 environment:
   sdk: ^3.6.0
@@ -16,6 +17,8 @@ executables:
   manifest_diff: manifest_diff
 
 dependencies:
+  animon_core:
+    path: ../animon_core
   args: ^2.5.0
   path: ^1.9.0
   yaml: ^3.1.2
