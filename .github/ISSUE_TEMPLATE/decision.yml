@@ -1,0 +1,47 @@
+name: Architectural decision
+description: Propose an architectural decision for discussion
+title: "[Decision]: "
+labels: ["type:decision"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for proposing a decision! Once discussed, the outcome is recorded in the
+        [Decisions category](https://github.com/dip-develop/animon/discussions/categories/decisions)
+        of GitHub Discussions.
+  - type: input
+    id: title
+    attributes:
+      label: Decision title
+      description: One-line summary of the decision being proposed.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What is the situation or problem that forces a decision? Which constraints matter?
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options considered
+      description: List the options with their trade-offs (pros/cons).
+      placeholder: |
+        1. Option A — pros / cons
+        2. Option B — pros / cons
+    validations:
+      required: true
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: Recommendation
+      description: Which option do you recommend, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: To be filled in after the discussion. Leave empty when opening the issue.
