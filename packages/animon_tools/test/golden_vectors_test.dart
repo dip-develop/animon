@@ -130,4 +130,63 @@ void main() {
     final once = roundGoldenState(state);
     expect(roundGoldenState(once), once);
   });
+
+  test('renderGoldenText export carries the same data as the YAML render', () {
+    const seed = 7;
+    final steps = rollout(seed, 30);
+    final rng = Rng(seed);
+    final initial = roundGoldenState(goldenInitialState(rng, manifest));
+    final text = renderGoldenText(
+      manifestPath: manifestPath,
+      seed: seed,
+      timestepSeconds: manifest.simulation.timestepSeconds,
+      initial: initial,
+      steps: steps,
+    );
+
+    // Minimal parser mirroring the firmware host-test format.
+    final lines = text
+        .split('\n')
+        .where((l) => l.isNotEmpty && !l.startsWith('#'))
+        .toList();
+    String valueOf(String key) => lines
+        .firstWhere((l) => l.startsWith('$key='))
+        .substring(key.length + 1);
+    List<double> listOf(String line, String key) {
+      final token = line.split(' ').firstWhere((t) => t.startsWith('$key='));
+      return token
+          .substring(key.length + 1)
+          .split(',')
+          .map(double.parse)
+          .toList();
+    }
+
+    expect(valueOf('manifest'), manifestPath);
+    expect(int.parse(valueOf('seed')), seed);
+    expect(int.parse(valueOf('timestep_seconds')),
+        manifest.simulation.timestepSeconds);
+    expect(int.parse(valueOf('steps')), steps.length);
+
+    final initialLine = lines.firstWhere((l) => l.startsWith('initial_state'));
+    expect(listOf(initialLine, 'genome'), initial.genome);
+    expect(double.parse(_kv(initialLine, 'age_days')), initial.ageDays);
+    expect(double.parse(_kv(initialLine, 'hunger')), initial.hunger);
+    expect(double.parse(_kv(initialLine, 'circadian_offset')),
+        initial.circadianOffset);
+
+    final stepLines = lines.where((l) => l.startsWith('step ')).toList();
+    expect(stepLines.length, steps.length);
+    for (var i = 0; i < steps.length; i++) {
+      final line = stepLines[i];
+      expect(int.parse(_kv(line, 'index')), steps[i].index);
+      expect(double.parse(_kv(line, 'delta_seconds')), steps[i].deltaSeconds);
+      expect(int.parse(_kv(line, 'event')), goldenEventId(steps[i].event));
+      expect(listOf(line, 'inputs'), steps[i].inputs);
+    }
+  });
 }
+
+String _kv(String line, String key) => line
+    .split(' ')
+    .firstWhere((t) => t.startsWith('$key='))
+    .substring(key.length + 1);

@@ -9,8 +9,11 @@ import 'package:args/args.dart';
 /// Generates and replays golden test vectors (examples/test_vectors/) so the
 /// Dart simulation and the C firmware stay numerically in sync.
 ///
-/// Write mode:  `golden_test --manifest <path> --seed <n> --steps <k> [--out <yaml>]`
+/// Write mode:  `golden_test --manifest <path> --seed <n> --steps <k> [--out <yaml>] [--export <txt>]`
 /// Check mode:  `golden_test --check [--vectors <yaml>]`
+///
+/// `--export` additionally writes the flat machine-readable companion format
+/// consumed by the firmware host tests (see renderGoldenText).
 ///
 /// Exits 0 on success, 1 on a check mismatch, 2 on usage/IO errors.
 Future<void> main(List<String> args) async {
@@ -20,6 +23,9 @@ Future<void> main(List<String> args) async {
     ..addOption('seed', help: 'RNG seed for the scripted event schedule.')
     ..addOption('steps', help: 'Number of timesteps to simulate.')
     ..addOption('out', help: 'Write the vectors YAML here (default stdout).')
+    ..addOption('export',
+        help: 'Also write the flat machine-readable vectors text here '
+            '(firmware host-test format)')
     ..addFlag('check',
         negatable: false, help: 'Replay and compare against --vectors.')
     ..addOption('vectors',
@@ -52,7 +58,8 @@ Future<void> main(List<String> args) async {
 
 void _usage(ArgParser parser) {
   stdout.writeln('Usage: golden_test --manifest <path> --seed <n> '
-      '--steps <k> [--out <yaml>] | --check [--vectors <yaml>]');
+      '--steps <k> [--out <yaml>] [--export <txt>] '
+      '| --check [--vectors <yaml>]');
   stdout.writeln(parser.usage);
 }
 
@@ -108,6 +115,21 @@ Future<int> _generate(ArgResults results, ArgParser parser) async {
       ..createSync(recursive: true)
       ..writeAsStringSync(yaml);
     stderr.writeln('wrote $out (${rollout.length} steps)');
+  }
+
+  final export = results['export'] as String?;
+  if (export != null) {
+    final text = renderGoldenText(
+      manifestPath: manifestPath,
+      seed: seed,
+      timestepSeconds: simulator.manifest.simulation.timestepSeconds,
+      initial: initial,
+      steps: rollout,
+    );
+    File(export)
+      ..createSync(recursive: true)
+      ..writeAsStringSync(text);
+    stderr.writeln('wrote $export (${rollout.length} steps)');
   }
   return 0;
 }

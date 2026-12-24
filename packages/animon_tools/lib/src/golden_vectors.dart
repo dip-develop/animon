@@ -211,6 +211,91 @@ String renderGoldenYaml({
 
 String _fmt(double v) => v.toStringAsFixed(goldenDecimals);
 
+/// Event id used by the flat text export: animon_core's SimEvent declaration
+/// order (feed=0, play=1, clean=2, pet=3, noop=4); -1 means no event.
+int goldenEventId(SimEvent? event) => event?.index ?? -1;
+
+/// Renders the machine-readable companion format consumed by the firmware
+/// host tests (firmware/animon/test/host/). Flat whitespace/comma-separated
+/// `key=value` lines with `#` comment headers; same data as [renderGoldenYaml]
+/// (the YAML stays the canonical human-facing file). Field order is fixed so
+/// regenerated files diff cleanly.
+String renderGoldenText({
+  required String manifestPath,
+  required int seed,
+  required int timestepSeconds,
+  required PetState initial,
+  required List<GoldenStep> steps,
+}) {
+  final buffer = StringBuffer()
+    ..writeln('# SPDX-License-Identifier: Apache-2.0')
+    ..writeln(
+        '# Golden test vectors — machine-readable export, generated; do not hand-edit.')
+    ..writeln('# Companion to the YAML vectors (same seed); regenerate both')
+    ..writeln('# together when simulation numerics change.')
+    ..writeln(
+        '# Dart<->C sync protocol: see ARCHITECTURE.md and the YAML headers.')
+    ..writeln(
+        '# Line formats (whitespace-separated key=value; lists comma-separated):')
+    ..writeln('#   manifest=<repo-relative path>')
+    ..writeln('#   seed=<n>')
+    ..writeln('#   timestep_seconds=<n>')
+    ..writeln('#   steps=<k>')
+    ..writeln('#   initial_state age_days=<v> genome=<g0,...,g5> hunger=<v>')
+    ..writeln(
+        '#     energy=<v> health=<v> hygiene=<v> happiness=<v> stress=<v>')
+    ..writeln('#     discipline=<v> trust=<v> time_since_interaction=<v>')
+    ..writeln('#     circadian_offset=<v>')
+    ..writeln(
+        '#   step index=<n> delta_seconds=<v> event=<id> inputs=<v0,...,v16>')
+    ..writeln('# Event ids (animon_core SimEvent order): -1=none 0=feed 1=play')
+    ..writeln('#   2=clean 3=pet 4=noop')
+    ..writeln('manifest=$manifestPath')
+    ..writeln('seed=$seed')
+    ..writeln('timestep_seconds=$timestepSeconds')
+    ..writeln('steps=${steps.length}')
+    ..write('initial_state age_days=${_fmt(initial.ageDays)} ')
+    ..write('genome=${initial.genome.map(_fmt).join(',')}');
+  const fields = [
+    'hunger',
+    'energy',
+    'health',
+    'hygiene',
+    'happiness',
+    'stress',
+    'discipline',
+    'trust',
+    'time_since_interaction',
+    'circadian_offset',
+  ];
+  final values = [
+    initial.hunger,
+    initial.energy,
+    initial.health,
+    initial.hygiene,
+    initial.happiness,
+    initial.stress,
+    initial.discipline,
+    initial.trust,
+    initial.timeSinceInteraction,
+    initial.circadianOffset,
+  ];
+  for (var i = 0; i < fields.length; i++) {
+    buffer.write(' ${fields[i]}=${_fmt(values[i])}');
+  }
+  buffer.writeln();
+
+  for (final step in steps) {
+    buffer
+      ..write('step index=${step.index}')
+      ..write(' delta_seconds=${_fmt(step.deltaSeconds)}')
+      ..write(' event=${goldenEventId(step.event)}')
+      ..write(' inputs=${step.inputs.map(_fmt).join(',')}')
+      ..writeln();
+  }
+  return buffer.toString();
+}
+
 /// Compares a replayed rollout against parsed vectors-file steps. Returns one
 /// human-readable error per mismatch (empty list = match). Comparison is at
 /// [goldenDecimals] precision on both sides.
