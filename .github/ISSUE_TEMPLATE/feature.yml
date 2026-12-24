@@ -1,0 +1,43 @@
+name: Feature request
+description: Suggest a new feature or improvement for Animon
+title: "[Feature]: "
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear and concise description of the feature.
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: Why is this needed? What problem does it solve, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How do you imagine this working? Alternatives you considered are welcome.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the monorepo does this affect?
+      options:
+        - core
+        - studio
+        - training
+        - firmware
+        - docs
+        - ci
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links, screenshots, references — anything else that helps.

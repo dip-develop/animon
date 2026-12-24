@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discussions
+    url: https://github.com/dip-develop/animon/discussions
+    about: Ask questions, share ideas, or follow architectural decisions.
+  - name: Contributing guide
+    url: https://github.com/dip-develop/animon/blob/main/CONTRIBUTING.md
+    about: How to set up the dev environment and submit a pull request.

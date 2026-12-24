@@ -1,0 +1,50 @@
+name: Bug report
+description: Report something that isn't working
+title: "[Bug]: "
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug — what you did and what actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Steps to reproduce the behavior.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: board-firmware
+    attributes:
+      label: Board / firmware version
+      description: e.g. ESP32-S3-DevKitC, firmware v0.1.0. Leave empty if not firmware-related.
+  - type: input
+    id: flutter
+    attributes:
+      label: Flutter version
+      description: Output of `flutter --version`. Leave empty if not app-related.
+  - type: input
+    id: dart
+    attributes:
+      label: Dart version
+      description: Output of `dart --version`. Leave empty if not tooling-related.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste relevant log or stack-trace output.
