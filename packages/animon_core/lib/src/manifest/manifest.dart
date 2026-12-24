@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
+import 'manifest_yaml.dart';
+
 // Typed, immutable representation of an Animon manifest (see
 // schemas/manifest.schema.json). Parsed by `parseManifestYaml` /
 // `parseManifestJson` in manifest_loader.dart; semantically checked by
@@ -35,6 +37,10 @@ class Manifest {
   final SimulationSpec simulation;
   final ModelSpec model;
   final DatasetSpec dataset;
+
+  /// Serializes this manifest back to YAML; re-parsing the result yields an
+  /// equal [Manifest] (comments are not preserved).
+  String toYaml() => manifestToYaml(this);
 
   @override
   bool operator ==(Object other) =>
@@ -472,12 +478,21 @@ bool seqEquals(Object? a, Object? b) {
     }
     return true;
   }
+  if (a is Map && b is Map) {
+    if (a.length != b.length) return false;
+    for (final key in a.keys) {
+      if (!b.containsKey(key) || !seqEquals(a[key], b[key])) return false;
+    }
+    return true;
+  }
   return a == b;
 }
 
-int seqHash(Object? value) => Object.hashAll(
-      value is List ? value : [value],
-    );
+int seqHash(Object? value) {
+  if (value is List) return Object.hashAll(value.map(seqHash));
+  if (value is Map) return mapHash(value);
+  return value.hashCode;
+}
 
 bool mapEquals(Map<Object?, Object?>? a, Map<Object?, Object?>? b) {
   if (a == null || b == null) return a == null && b == null;
