@@ -19,10 +19,18 @@ class StudioApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<ManifestBloc>(create: (_) => ManifestBloc()),
+        BlocProvider<ManifestBloc>(
+            create: (_) => ManifestBloc()..add(const LoadManifestRequested())),
         BlocProvider<SimulationBloc>(create: (_) => SimulationBloc()),
         BlocProvider<PresetBloc>(
-            create: (_) => PresetBloc()..add(LoadPresetsRequested())),
+          create: (context) => PresetBloc(
+            // Minimal coupling: the callback forwards parsed presets into
+            // ManifestBloc instead of PresetBloc holding a bloc reference.
+            onApply: (manifest) => context
+                .read<ManifestBloc>()
+                .add(ApplyManifestRequested(manifest)),
+          )..add(LoadPresetsRequested()),
+        ),
       ],
       child: MaterialApp(
         title: 'Animon Studio',

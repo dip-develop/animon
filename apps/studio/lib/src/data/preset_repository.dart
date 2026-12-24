@@ -1,24 +1,27 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:animon_core/animon_core.dart';
 
-/// Loads preset manifests bundled under `assets/presets/`.
+import 'manifest_io.dart';
+
+/// Preset identifiers bundled under `assets/presets/`. Flutter cannot
+/// enumerate assets at runtime, so this registry mirrors the directory;
+/// add an entry whenever a new preset asset ships.
+const List<String> kBundledPresetIds = ['default_manifest'];
+
+/// Loads preset manifests bundled under `assets/presets/` and parses them
+/// with animon_core's manifest loader.
 class PresetRepository {
-  const PresetRepository();
+  const PresetRepository({ManifestIo? io}) : _io = io ?? const ManifestIo();
 
-  /// TODO: parse each YAML into animon_core's Manifest once the parser lands;
-  /// for now return an empty list so the UI stays navigable.
-  Future<List<String>> listPresets() async {
-    try {
-      await rootBundle.loadString('assets/presets/default_manifest.yaml');
-    } catch (_) {
-      // Asset missing in a bare test environment; treat as no presets.
-    }
-    return const [];
-  }
+  final ManifestIo _io;
 
-  /// TODO: load and parse `assets/presets/<id>.yaml`.
-  Future<String?> loadPreset(String id) async {
-    return null;
+  Future<List<String>> listPresets() async => kBundledPresetIds;
+
+  /// Loads and parses `assets/presets/<id>.yaml`. Throws
+  /// [ParseManifestException] on malformed YAML or a missing asset bundle.
+  Future<Manifest> loadPreset(String id) async {
+    final source = await _io.loadAsset('$id.yaml');
+    return parseManifestYaml(source);
   }
 }

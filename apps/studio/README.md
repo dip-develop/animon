@@ -16,20 +16,22 @@ lib/
     │   ├── blocs/              # ManifestBloc, SimulationBloc, PresetBloc
     │   ├── screens/            # manifest editor, curves viewer, export
     │   └── widgets/            # weight_slider, status_banner
-    ├── domain/                 # use-case stubs (load_manifest, run_simulation_preview,
-    │                           # export_dataset, save_preset)
+    ├── domain/                 # use cases: manifest_edits (wired); load_manifest,
+    │                           # run_simulation_preview, export_dataset, save_preset (stubs)
     ├── simulation/             # SimulationPreviewService — the Studio↔animon_core bridge
     └── data/                   # preset_repository (assets), manifest_io (disk YAML)
 ```
 
-- **Presentation** never imports `animon_core` directly; it talks to blocs,
-  which delegate to **domain** use cases and the **simulation** service.
+- **Presentation** hosts the blocs, which own the `animon_core` contract
+  (typed `Manifest`, `ValidationIssue`) and delegate IO to the **data** layer.
 - All state is immutable (events in → states out) via `flutter_bloc`.
 - The manifest contract is defined by `packages/animon_core` and validated
   against `schemas/manifest.schema.json`; see [docs/manifest_spec.md](../../docs/manifest_spec.md).
 
-Everything under `src/` is currently a typed scaffold: handlers emit
-loading→ready transitions so the UI is navigable, but no business logic runs yet.
+The manifest-editing slice is wired to `packages/animon_core`: blocs load,
+validate, edit (decay coefficients) and save real manifests via
+`ManifestIo`/`PresetRepository`. Curves preview, export and dataset tooling
+remain TODO scaffolds.
 
 ## Run
 
