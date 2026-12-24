@@ -16,8 +16,8 @@ Primary target board for Animon firmware.
 
 - HAL interfaces: `firmware/animon/main/src/hal/include/hal/hal_*.h`.
 - Board implementation directory:
-  `firmware/animon/main/src/hal/include/hal/boards/waveshare_amoled175/`
-  (implementations land here; selected via Kconfig/sdkconfig).
+  `firmware/animon/main/src/hal/boards/waveshare_amoled175/`
+  (stub implementations; selected via the `ANIMON_BOARD` Kconfig choice).
 - Build target: `esp32s3` in `sdkconfig.defaults`.
 
 ## Notes

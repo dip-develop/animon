@@ -3,7 +3,7 @@
 **Animon** is an open-source "living" AI tamagotchi: every instance grows a unique
 character driven by a small neural network, a deterministic simulation core, and
 offline learning from interaction. It runs on the
-[Waveshare ESP32-S3-Touch-AMOLED-1.75](firmware/animon/main/src/hal/include/hal/boards/waveshare_amoled175/README.md)
+[Waveshare ESP32-S3-Touch-AMOLED-1.75](firmware/animon/main/src/hal/boards/waveshare_amoled175/README.md)
 with a Flutter companion studio for training and tuning.
 
 Licensed under [Apache-2.0](LICENSE). Copyright 2026 Animon Contributors.
