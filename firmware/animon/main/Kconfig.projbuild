@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+
+menu "Animon board selection"
+
+    choice ANIMON_BOARD
+        prompt "Target board"
+        default ANIMON_BOARD_WAVESHARE_AMOLED175
+        help
+            Selects which HAL board implementation directory is compiled in
+            (main/src/hal/boards/<board>/). Services, tasks and UI code are
+            board-agnostic; migrating to new hardware must only add a board
+            directory plus an option here (docs/hardware/migration_notes.md).
+
+        config ANIMON_BOARD_WAVESHARE_AMOLED175
+            bool "Waveshare ESP32-S3-Touch-AMOLED-1.75"
+            help
+                466x466 QSPI AMOLED, capacitive touch, 6-axis IMU,
+                mic + speaker amp, RTC. Current only supported board.
+
+        # Future boards: add another `config ANIMON_BOARD_<name>` option here
+        # and wire its source directory in main/CMakeLists.txt. Keep names
+        # free of SoC prefixes (the SoC is the IDF target, not the board).
+    endchoice
+
+endmenu
