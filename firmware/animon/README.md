@@ -33,6 +33,11 @@ app_main (boot wiring)
   numerics — the 17-input / 9-output model contract from
   `examples/manifests/basic.yaml`, verified against golden vectors in
   `examples/test_vectors/` (protocol in [`ARCHITECTURE.md`](../../ARCHITECTURE.md)).
+  `pet_state_step` reproduces the Dart simulator bit-for-bit using `double`
+  state (host tests replay the flat `seed_*.txt` vector exports via
+  `test/host/run_tests.sh`, plain gcc, no ESP-IDF); coefficients live in
+  `sim_config_t` (`sim_config_from_basic_manifest`, hand-mirrored from
+  basic.yaml v1.0.0 until manifest codegen lands).
 - **AI** (`main/src/services/ai/`): INT8-quantized TFLM backend (ESP-DL
   planned), artifact contract in `main/src/services/ai/model_data/README.md`
   and [`docs/model_contract.md`](../../docs/model_contract.md).
