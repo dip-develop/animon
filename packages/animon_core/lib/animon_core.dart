@@ -9,5 +9,7 @@ export 'src/manifest/manifest_loader.dart';
 export 'src/manifest/validator.dart';
 export 'src/model/genome.dart';
 export 'src/model/pet_state.dart';
+export 'src/simulation/circadian.dart';
+export 'src/simulation/decay_rules.dart';
 export 'src/simulation/simulator.dart';
 export 'src/util/rng.dart';
