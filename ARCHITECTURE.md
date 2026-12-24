@@ -64,6 +64,7 @@ The simulation in C must stay numerically identical to `animon_core`.
    final state checksums (`examples/test_vectors/seed_0001.yaml`).
 2. When simulation code changes in Dart, regenerate vectors
    (`animon_tools:golden_test`) and commit them with the change.
-3. The firmware CI (once C simulation exists) replays the same vectors and
-   fails on any mismatch beyond the agreed epsilon.
+3. The firmware CI replays the vectors (`test/host/run_tests.sh` against the
+   flat `seed_*.txt` exports, written by `golden_test --export`) and fails on
+   any mismatch beyond the agreed epsilon.
 4. Vectors are append-only per seed; never edit history, add a new file.

@@ -6,11 +6,12 @@ on:
     branches: [main]
   pull_request:
 
-# TODO: add host-based golden-vector tests once the C simulation exists:
-# replay examples/test_vectors/*.yaml through the C simulator and compare
-# against expected outputs (see ARCHITECTURE.md sync protocol).
 jobs:
-  placeholder:
+  host-tests:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Firmware CI placeholder — no build yet."
+      - uses: actions/checkout@v4
+      # Replays examples/test_vectors/seed_*.txt through the C simulation and
+      # fails on any deviation from the Dart-generated golden vectors.
+      - name: Golden-vector host tests
+        run: ./firmware/animon/test/host/run_tests.sh
