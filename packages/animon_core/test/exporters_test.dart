@@ -40,8 +40,11 @@ List<DatasetRow> _labelerRows() {
 }
 
 DatasetRow _handmadeRow() => DatasetRow(List.generate(26, (i) {
-      // Spread across the full schema range, including a negative x16.
-      return i == 16 ? -0.375 : (i % 17) / 16.0;
+      // Spread across the full schema range, including a negative x16 and a
+      // tiny double whose CSV rendering uses scientific notation.
+      if (i == 16) return -0.375;
+      if (i == 24) return 1e-7;
+      return (i % 17) / 16.0;
     }));
 
 List<double> _decodeRow(Uint8List bytes, int rowIndex) {

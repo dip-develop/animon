@@ -25,6 +25,50 @@ List<Scenario> _scenarios(int count, int seed) => [
         randomScenario(Rng(seed + i), _canonicalManifest())
     ];
 
+/// Replays the generate() rollout loop without the shuffle step, so tests can
+/// compare a shuffled result against its pre-shuffle order.
+List<List<double>> _unshuffledRows(
+  Manifest manifest,
+  List<Scenario> scenarios, {
+  required int sampleEverySteps,
+  required int maxRollouts,
+  required int rolloutSteps,
+  required int minSamples,
+}) {
+  const labels = HeuristicLabeler();
+  final sim = Simulator(manifest);
+  final timestepSeconds = manifest.simulation.timestepSeconds.toDouble();
+  final lifespanDays = manifest.simulation.lifespanDays;
+  final rows = <List<double>>[];
+  final budget =
+      scenarios.length < maxRollouts ? scenarios.length : maxRollouts;
+  for (var i = 0; i < budget && rows.length < minSamples; i++) {
+    var state = scenarios[i].initialState();
+    for (var step = 0; step < rolloutSteps; step++) {
+      state = sim.step(
+        state,
+        deltaSeconds: timestepSeconds,
+        events: scenarios[i].schedule[step] ?? const <SimEvent>{},
+      );
+      if ((step + 1) % sampleEverySteps == 0) {
+        rows.add(DatasetRow.fromInputAndLabels(
+          state.toInputVector(lifespanDays),
+          labels.labelFor(state),
+        ).values);
+        if (rows.length >= minSamples) break;
+      }
+    }
+  }
+  return rows;
+}
+
+Manifest _manifestWithTrainValSplit(String splitYaml) => parseManifestYaml(
+      File('${_repoRoot()}/examples/manifests/basic.yaml')
+          .readAsStringSync()
+          .replaceAll(
+              'train_val_split: [0.9, 0.1]', 'train_val_split: $splitYaml'),
+    );
+
 void main() {
   final manifest = _canonicalManifest();
   const labels = HeuristicLabeler();
@@ -43,6 +87,127 @@ void main() {
       for (var i = 0; i < a.rows.length; i++) {
         expect(b.rows[i].values, a.rows[i].values);
       }
+    });
+
+    test('shuffle permutes rows away from the pre-shuffle scenario order', () {
+      // The determinism test above would also pass with a no-op shuffle, so
+      // pin that _shuffle really reorders: replay the same rollout loop
+      // without shuffling and require at least one position to differ.
+      final scenarios = _scenarios(12, 42);
+      const sampleEverySteps = 3;
+      const maxRollouts = 12;
+      const rolloutSteps = 9;
+      const minSamples = 20;
+      final builder = DatasetBuilder(
+        sampleEverySteps: sampleEverySteps,
+        maxRollouts: maxRollouts,
+        rolloutSteps: rolloutSteps,
+      );
+      final shuffled = builder.generate(manifest, scenarios,
+          labels: labels, minSamples: minSamples);
+      final unshuffled = _unshuffledRows(
+        manifest,
+        scenarios,
+        sampleEverySteps: sampleEverySteps,
+        maxRollouts: maxRollouts,
+        rolloutSteps: rolloutSteps,
+        minSamples: minSamples,
+      );
+      expect(shuffled.rows.length, unshuffled.length);
+      var differing = 0;
+      for (var i = 0; i < shuffled.rows.length; i++) {
+        if (shuffled.rows[i].values != unshuffled[i]) differing++;
+      }
+      expect(differing, greaterThan(0));
+    });
+  });
+
+  group('DatasetBuilder minSamples default', () {
+    test('falls back to manifest.dataset.minSamples when omitted', () {
+      // basic.yaml declares min_samples: 10000; a tiny rollout budget stops
+      // far below it, so completed == false proves the manifest value was
+      // used as the target (an explicit small override would complete).
+      final scenarios = _scenarios(2, 3);
+      final builder =
+          DatasetBuilder(sampleEverySteps: 4, maxRollouts: 2, rolloutSteps: 8);
+      final result = builder.generate(manifest, scenarios, labels: labels);
+      expect(result.rows.length, lessThan(manifest.dataset.minSamples));
+      expect(result.completed, isFalse);
+    });
+
+    test('explicit minSamples overrides the manifest value', () {
+      final scenarios = _scenarios(2, 3);
+      final builder =
+          DatasetBuilder(sampleEverySteps: 4, maxRollouts: 2, rolloutSteps: 8);
+      final result =
+          builder.generate(manifest, scenarios, labels: labels, minSamples: 2);
+      expect(result.rows.length, 2);
+      expect(result.completed, isTrue);
+    });
+  });
+
+  group('validation', () {
+    test('non-positive constructor fields throw ArgumentError', () {
+      final scenarios = _scenarios(1, 1);
+      const labels = HeuristicLabeler();
+      expect(
+        () => DatasetBuilder(sampleEverySteps: 0)
+            .generate(manifest, scenarios, labels: labels),
+        throwsArgumentError,
+      );
+      expect(
+        () => DatasetBuilder(maxRollouts: 0)
+            .generate(manifest, scenarios, labels: labels),
+        throwsArgumentError,
+      );
+      expect(
+        () => DatasetBuilder(rolloutSteps: 0)
+            .generate(manifest, scenarios, labels: labels),
+        throwsArgumentError,
+      );
+    });
+
+    test('non-positive minSamples throws ArgumentError', () {
+      final scenarios = _scenarios(1, 1);
+      expect(
+        () => DatasetBuilder().generate(manifest, scenarios,
+            labels: const HeuristicLabeler(), minSamples: 0),
+        throwsArgumentError,
+      );
+    });
+
+    test('invalid trainValSplit throws FormatException', () {
+      final scenarios = _scenarios(1, 1);
+      const builder = DatasetBuilder();
+      // First element outside (0, 1).
+      expect(
+        () => builder.generate(
+            _manifestWithTrainValSplit('[1.5, -0.5]'), scenarios,
+            labels: const HeuristicLabeler()),
+        throwsFormatException,
+      );
+      // Sum far from 1.
+      expect(
+        () => builder.generate(
+            _manifestWithTrainValSplit('[0.5, 0.2]'), scenarios,
+            labels: const HeuristicLabeler()),
+        throwsFormatException,
+      );
+      // Wrong length (N3 guard).
+      expect(
+        () => builder.generate(
+            _manifestWithTrainValSplit('[0.5, 0.25, 0.25]'), scenarios,
+            labels: const HeuristicLabeler()),
+        throwsFormatException,
+      );
+    });
+
+    test('empty scenario list yields empty rows without crashing', () {
+      final result = DatasetBuilder()
+          .generate(manifest, const [], labels: const HeuristicLabeler());
+      expect(result.rows, isEmpty);
+      expect(result.trainCount, 0);
+      expect(result.completed, isFalse);
     });
   });
 
