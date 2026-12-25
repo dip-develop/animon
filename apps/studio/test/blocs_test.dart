@@ -145,8 +145,12 @@ void main() {
       await pumpEventQueue();
 
       bloc.add(SaveManifestRequested(path: path));
-      await pumpEventQueue();
-      expect(bloc.state.status, ManifestStatus.ready);
+      // The save performs real file IO; wait for the terminal state instead of
+      // draining a fixed number of microtask turns, which can race slow disks.
+      final savedState = await bloc.stream
+          .firstWhere((s) => s.status != ManifestStatus.saving)
+          .timeout(const Duration(seconds: 10));
+      expect(savedState.status, ManifestStatus.ready);
       expect(bloc.state.lastSavedAt, isNotNull);
 
       final saved = parseManifestYaml(File(path).readAsStringSync());
