@@ -25,9 +25,17 @@ List<Scenario> _scenarios(int count, int seed) => [
         randomScenario(Rng(seed + i), _canonicalManifest())
     ];
 
+bool _deepEquals(List<double> a, List<double> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
 /// Replays the generate() rollout loop without the shuffle step, so tests can
 /// compare a shuffled result against its pre-shuffle order.
-List<List<double>> _unshuffledRows(
+List<DatasetRow> _unshuffledRows(
   Manifest manifest,
   List<Scenario> scenarios, {
   required int sampleEverySteps,
@@ -39,7 +47,7 @@ List<List<double>> _unshuffledRows(
   final sim = Simulator(manifest);
   final timestepSeconds = manifest.simulation.timestepSeconds.toDouble();
   final lifespanDays = manifest.simulation.lifespanDays;
-  final rows = <List<double>>[];
+  final rows = <DatasetRow>[];
   final budget =
       scenarios.length < maxRollouts ? scenarios.length : maxRollouts;
   for (var i = 0; i < budget && rows.length < minSamples; i++) {
@@ -54,7 +62,7 @@ List<List<double>> _unshuffledRows(
         rows.add(DatasetRow.fromInputAndLabels(
           state.toInputVector(lifespanDays),
           labels.labelFor(state),
-        ).values);
+        ));
         if (rows.length >= minSamples) break;
       }
     }
@@ -67,6 +75,12 @@ Manifest _manifestWithTrainValSplit(String splitYaml) => parseManifestYaml(
           .readAsStringSync()
           .replaceAll(
               'train_val_split: [0.9, 0.1]', 'train_val_split: $splitYaml'),
+    );
+
+Manifest _manifestWithMinSamples(int minSamples) => parseManifestYaml(
+      File('${_repoRoot()}/examples/manifests/basic.yaml')
+          .readAsStringSync()
+          .replaceAll('min_samples: 10000', 'min_samples: $minSamples'),
     );
 
 void main() {
@@ -92,7 +106,8 @@ void main() {
     test('shuffle permutes rows away from the pre-shuffle scenario order', () {
       // The determinism test above would also pass with a no-op shuffle, so
       // pin that _shuffle really reorders: replay the same rollout loop
-      // without shuffling and require at least one position to differ.
+      // without shuffling and require at least one position to differ while
+      // the multiset of rows stays identical (permutation, not corruption).
       final scenarios = _scenarios(12, 42);
       const sampleEverySteps = 3;
       const maxRollouts = 12;
@@ -116,17 +131,38 @@ void main() {
       expect(shuffled.rows.length, unshuffled.length);
       var differing = 0;
       for (var i = 0; i < shuffled.rows.length; i++) {
-        if (shuffled.rows[i].values != unshuffled[i]) differing++;
+        if (!_deepEquals(shuffled.rows[i].values, unshuffled[i].values)) {
+          differing++;
+        }
       }
       expect(differing, greaterThan(0));
+      final shuffledKeys = [for (final row in shuffled.rows) row.toJsonLine()]
+        ..sort();
+      final unshuffledKeys = [for (final row in unshuffled) row.toJsonLine()]
+        ..sort();
+      expect(shuffledKeys, equals(unshuffledKeys));
     });
   });
 
   group('DatasetBuilder minSamples default', () {
     test('falls back to manifest.dataset.minSamples when omitted', () {
-      // basic.yaml declares min_samples: 10000; a tiny rollout budget stops
-      // far below it, so completed == false proves the manifest value was
-      // used as the target (an explicit small override would complete).
+      // basic.yaml declares min_samples: 10000; string-replace it with 3 so
+      // the defaulted target is reachable within a tiny rollout budget. With
+      // sampleEverySteps 4 / rolloutSteps 8 each rollout yields 2 rows, so 8
+      // scenarios give ample margin over the target of 3.
+      final scenarios = _scenarios(8, 3);
+      final builder =
+          DatasetBuilder(sampleEverySteps: 4, maxRollouts: 8, rolloutSteps: 8);
+      final result = builder.generate(_manifestWithMinSamples(3), scenarios,
+          labels: labels);
+      expect(result.rows.length, 3);
+      expect(result.completed, isTrue);
+    });
+
+    test('stops below the manifest target when the budget runs out', () {
+      // basic.yaml's min_samples: 10000 stays in place; a tiny rollout budget
+      // stops far below it, so completed == false proves the manifest value
+      // was used as the target (an explicit small override would complete).
       final scenarios = _scenarios(2, 3);
       final builder =
           DatasetBuilder(sampleEverySteps: 4, maxRollouts: 2, rolloutSteps: 8);

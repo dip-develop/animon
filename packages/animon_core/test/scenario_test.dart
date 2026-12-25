@@ -54,6 +54,20 @@ void main() {
       );
     });
 
+    test('rejects negative schedule keys', () {
+      expect(
+        () => Scenario(
+          seed: 1,
+          genome: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+          initial: PetState(genome: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], ageDays: 0),
+          schedule: const {
+            -1: {SimEvent.feed}
+          },
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('initialState applies the scenario genome', () {
       final scenario = Scenario(
         seed: 7,
