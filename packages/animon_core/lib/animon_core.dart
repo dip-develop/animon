@@ -5,6 +5,7 @@ library;
 
 export 'src/dataset/dataset.dart';
 export 'src/dataset/dataset_builder.dart';
+export 'src/dataset/exporters.dart';
 export 'src/dataset/label_policy.dart';
 export 'src/dataset/scenario.dart';
 export 'src/manifest/manifest.dart';
