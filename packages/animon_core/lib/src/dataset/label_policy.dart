@@ -2,7 +2,7 @@
 
 import 'dart:math' as math;
 
-import 'package:animon_core/src/model/pet_state.dart';
+import '../model/pet_state.dart';
 
 /// Produces the 9 target labels (y0..y8) for a dataset row, in schema order
 /// defined by schemas/dataset.schema.json.

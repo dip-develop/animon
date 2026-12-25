@@ -85,15 +85,16 @@ class DatasetBuilder {
   /// Rolls out [scenarios] (up to [maxRollouts] of them) and returns a
   /// shuffled, split-ready result targeting `minSamples` rows.
   ///
+  /// When [minSamples] is null it defaults to `manifest.dataset.minSamples`.
   /// The train/val cut comes from `manifest.dataset.trainValSplit`, which must
-  /// have a first element in (0, 1) and sum to 1 within 1e-6; otherwise a
-  /// [FormatException] is thrown. Throws [ArgumentError] for non-positive
-  /// constructor fields or `minSamples`.
+  /// hold exactly two elements whose first lies in (0, 1) and whose sum is 1
+  /// within 1e-6; otherwise a [FormatException] is thrown. Throws
+  /// [ArgumentError] for non-positive constructor fields or `minSamples`.
   DatasetResult generate(
     Manifest manifest,
     List<Scenario> scenarios, {
     required LabelPolicy labels,
-    required int minSamples,
+    int? minSamples,
   }) {
     if (sampleEverySteps < 1) {
       throw ArgumentError.value(sampleEverySteps, 'sampleEverySteps');
@@ -104,11 +105,12 @@ class DatasetBuilder {
     if (rolloutSteps < 1) {
       throw ArgumentError.value(rolloutSteps, 'rolloutSteps');
     }
-    if (minSamples < 1) {
-      throw ArgumentError.value(minSamples, 'minSamples');
+    final target = minSamples ?? manifest.dataset.minSamples;
+    if (target < 1) {
+      throw ArgumentError.value(target, 'minSamples');
     }
     final split = manifest.dataset.trainValSplit;
-    if (split.isEmpty ||
+    if (split.length != 2 ||
         split.first <= 0 ||
         split.first >= 1 ||
         (split.fold<double>(0, (a, b) => a + b) - 1).abs() > 1e-6) {
@@ -124,7 +126,7 @@ class DatasetBuilder {
     final rows = <DatasetRow>[];
     final budget =
         scenarios.length < maxRollouts ? scenarios.length : maxRollouts;
-    for (var i = 0; i < budget && rows.length < minSamples; i++) {
+    for (var i = 0; i < budget && rows.length < target; i++) {
       final scenario = scenarios[i];
       var state = scenario.initialState();
       for (var step = 0; step < rolloutSteps; step++) {
@@ -138,19 +140,18 @@ class DatasetBuilder {
             state.toInputVector(lifespanDays),
             labels.labelFor(state),
           ));
-          if (rows.length >= minSamples) break;
+          if (rows.length >= target) break;
         }
       }
     }
 
-    final truncated =
-        rows.length > minSamples ? rows.sublist(0, minSamples) : rows;
+    final truncated = rows.length > target ? rows.sublist(0, target) : rows;
     _shuffle(truncated, scenarios);
     final trainCount = (split.first * truncated.length).floor();
     return DatasetResult(
       rows: truncated,
       trainCount: trainCount,
-      completed: truncated.length == minSamples,
+      completed: truncated.length == target,
     );
   }
 

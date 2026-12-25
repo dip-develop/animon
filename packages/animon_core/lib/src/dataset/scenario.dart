@@ -21,8 +21,9 @@ const int kMaxScheduleEntries = 8;
 /// to caregiver interactions.
 class Scenario {
   /// Throws [ArgumentError] unless [genome] holds exactly
-  /// [kScenarioGenomeLength] values in [0, 1]. [seed] is an int by type; 0 is
-  /// allowed because [Rng] remaps it to 1.
+  /// [kScenarioGenomeLength] values in [0, 1] and every [schedule] key is
+  /// >= 0. [seed] is an int by type; 0 is allowed because [Rng] remaps it
+  /// to 1.
   Scenario({
     required this.seed,
     required this.genome,
@@ -36,6 +37,11 @@ class Scenario {
     for (final gene in genome) {
       if (gene < 0 || gene > 1) {
         throw ArgumentError.value(gene, 'genome', 'values must be in [0, 1]');
+      }
+    }
+    for (final key in schedule.keys) {
+      if (key < 0) {
+        throw ArgumentError.value(key, 'schedule', 'keys must be >= 0');
       }
     }
   }
