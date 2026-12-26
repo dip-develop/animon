@@ -5,6 +5,8 @@ dataset: null # path to JSONL dataset
 epochs: 10
 batch_size: 64
 learning_rate: 0.001
+seed: 0
+scalar_weight: 1.0
 quantization:
   format: int8
   target_runtime: tflm
