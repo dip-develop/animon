@@ -38,6 +38,21 @@ class TrainHistory:
     val_losses: list[float] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class TrainResult:
+    """Full training outcome: trained model, the split it saw, and history.
+
+    The CLI needs the trained model and the validation slice to compute
+    metrics; :func:`run_training` keeps returning only the history for
+    callers that do not need them.
+    """
+
+    model: MLP
+    train: DatasetArrays
+    val: DatasetArrays
+    history: TrainHistory
+
+
 def run_training(
     dataset: DatasetArrays,
     config: MLPConfig | None = None,
@@ -50,6 +65,37 @@ def run_training(
     train_fraction: float | None = None,
     manifest_path: str | Path | None = None,
 ) -> TrainHistory:
+    """Train an MLP on ``dataset`` with seeded minibatch SGD.
+
+    Convenience wrapper around :func:`train_model` that returns only the
+    :class:`TrainHistory`; use ``train_model`` when the trained model or the
+    train/val slices are needed (e.g. for post-training evaluation).
+    """
+    return train_model(
+        dataset,
+        config,
+        epochs=epochs,
+        batch_size=batch_size,
+        learning_rate=learning_rate,
+        seed=seed,
+        scalar_weight=scalar_weight,
+        train_fraction=train_fraction,
+        manifest_path=manifest_path,
+    ).history
+
+
+def train_model(
+    dataset: DatasetArrays,
+    config: MLPConfig | None = None,
+    *,
+    epochs: int = 10,
+    batch_size: int = 64,
+    learning_rate: float = 1e-3,
+    seed: int = 0,
+    scalar_weight: float = 1.0,
+    train_fraction: float | None = None,
+    manifest_path: str | Path | None = None,
+) -> TrainResult:
     """Train an MLP on ``dataset`` with seeded minibatch SGD.
 
     Hyperparameters come from the caller (the Step 5 CLI maps
@@ -102,4 +148,4 @@ def run_training(
             model.loss(val.X, val.y_actions, val.y_scalars, scalar_weight)
         )
 
-    return history
+    return TrainResult(model=model, train=train, val=val, history=history)
