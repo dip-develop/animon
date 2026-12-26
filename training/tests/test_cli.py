@@ -51,6 +51,15 @@ def test_missing_dataset_file_fails_with_message(base_args, capsys):
     assert "does_not_exist.jsonl" in err
 
 
+def test_missing_required_options_lists_flags(capsys):
+    exit_code = main([])
+    assert exit_code == 2
+    err = capsys.readouterr().err
+    assert "missing required option(s)" in err
+    assert "--manifest" in err
+    assert "--dataset" in err
+
+
 def test_malformed_jsonl_fails_with_line_number(tmp_path, capsys):
     bad = tmp_path / "bad.jsonl"
     bad.write_text("not json at all\n", encoding="utf-8")

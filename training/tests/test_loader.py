@@ -160,7 +160,7 @@ def test_min_samples_warning_and_suppression(tmp_path):
         load_dataset(path, manifest_path=manifest, strict_min_samples=True)
 
 
-def test_real_manifest_no_warning(tmp_path):
+def test_real_manifest_min_samples_warns(tmp_path):
     path = write_jsonl(tmp_path, [valid_row()])
     with pytest.warns(UserWarning):
         load_dataset(path, manifest_path=REAL_MANIFEST)

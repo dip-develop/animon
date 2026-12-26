@@ -79,7 +79,8 @@ def _softmax(logits: np.ndarray) -> np.ndarray:
 
 
 def _sigmoid(logits: np.ndarray) -> np.ndarray:
-    # logaddexp keeps this finite for large |logits| in both directions.
+    # The ±500 clip bounds exp() at e^500 ≈ 1.4e217, far below float64 max,
+    # so large |logits| in both directions stay finite without overflow.
     return 1.0 / (1.0 + np.exp(-np.clip(logits, -500.0, 500.0)))
 
 

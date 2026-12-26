@@ -98,7 +98,7 @@ def train_model(
 ) -> TrainResult:
     """Train an MLP on ``dataset`` with seeded minibatch SGD.
 
-    Hyperparameters come from the caller (the Step 5 CLI maps
+    Hyperparameters come from the caller (the CLI maps
     ``configs/default_train.yaml`` keys onto these arguments). The train/val
     split ratio is resolved in this order: explicit ``train_fraction``, then
     ``manifest_path``'s ``dataset.train_val_split``, then 0.9.
