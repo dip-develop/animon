@@ -1,5 +1,9 @@
 # Animon
 
+<p align="center">
+  <img src="docs/brand/logo.jpeg" alt="animon logo" width="160">
+</p>
+
 **Animon** is an open-source "living" AI tamagotchi: every instance grows a unique
 character driven by a small neural network, a deterministic simulation core, and
 offline learning from interaction. It runs on the
@@ -46,6 +50,13 @@ cd training && pip install -e .[dev] && pytest
 
 Firmware requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) (v5.x)
 with target `esp32s3`; see `firmware/animon/`.
+
+## Brand
+
+The visual identity is a circular badge on a deep dark base (`#0D131F`) with a
+cyan-to-orchid neon gradient and a warm coral accent — built for dark themes and
+GitHub. Tone: clear, technically sound, lively and approachable. See the
+[brand book](docs/brand/brand-book.md) for palette, typography and usage rules.
 
 ## Contributing
 
