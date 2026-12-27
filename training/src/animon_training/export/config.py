@@ -20,7 +20,8 @@ ACTIVATION_SCHEME_PER_TENSOR_ASYMMETRIC_UINT8 = "per_tensor_asymmetric_uint8"
 CALIBRATION_METHOD_MIN_MAX = "min_max"
 CALIBRATION_METHOD_PERCENTILE = "percentile"
 
-TARGET_RUNTIMES = ("tflm", "esp_dl")
+# Mirrors the manifest schema enum (PR #24) and the firmware model_data README.
+TARGET_RUNTIMES = ("tflm", "espdl")
 
 MIN_CALIBRATION_ROWS = 64
 
@@ -44,7 +45,7 @@ class ExportConfig:
         min_calibration_rows: Hard floor on calibration rows (decision D-C);
             :func:`animon_training.export.calibrate.calibrate` raises below it.
         target_runtime: Deployment runtime recorded for the artifact; must be
-            ``"tflm"`` or ``"esp_dl"`` when set.
+            ``"tflm"`` or ``"espdl"`` when set.
     """
 
     weight_scheme: str = WEIGHT_SCHEME_PER_CHANNEL_SYMMETRIC_INT8
