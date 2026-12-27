@@ -153,6 +153,7 @@ void main() {
       expect(manifest.model.heads[1].type, HeadType.sigmoid);
       expect(manifest.model.heads[1].size, 2);
       expect(manifest.model.quantization.format, 'int8');
+      expect(manifest.model.quantization.targetRuntime, 'tflm');
     });
 
     test('dataset block', () {
@@ -193,6 +194,19 @@ void main() {
         throwsA(isA<ParseManifestException>().having(
             (e) => e.message, 'message', contains('normalization.kind'))),
       );
+    });
+
+    test('invalid target_runtime throws', () {
+      for (final value in ['tflm|espdl', 'onnx']) {
+        final doc = _canonicalMap();
+        doc['model'] = Map.of(doc['model'] as Map)
+          ..['quantization'] = {'format': 'int8', 'target_runtime': value};
+        expect(
+          () => manifestFromMap(doc),
+          throwsA(isA<ParseManifestException>().having((e) => e.message,
+              'message', contains('model.quantization.target_runtime'))),
+        );
+      }
     });
   });
 

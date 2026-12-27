@@ -117,7 +117,7 @@ model:
     - { type: sigmoid, size: 2, output_indices: [7, 8] }
   quantization:
     format: int8
-    target_runtime: "tflm|espdl"
+    target_runtime: "tflm"
 
 dataset:
   format: jsonl

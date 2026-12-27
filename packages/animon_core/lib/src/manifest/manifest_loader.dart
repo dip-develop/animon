@@ -180,6 +180,8 @@ SimulationSpec _simulation(Map<dynamic, dynamic> node) {
   );
 }
 
+const _targetRuntimes = ['tflm', 'espdl'];
+
 ModelSpec _model(Map<dynamic, dynamic> node) {
   final quantNode = _map(_required(node, 'quantization'), 'model.quantization');
   final heads = <HeadSpec>[];
@@ -207,9 +209,19 @@ ModelSpec _model(Map<dynamic, dynamic> node) {
     heads: heads,
     quantization: QuantizationSpec(
       format: _string(quantNode, 'format'),
-      targetRuntime: _string(quantNode, 'target_runtime'),
+      targetRuntime: _targetRuntime(quantNode),
     ),
   );
+}
+
+String _targetRuntime(Map<dynamic, dynamic> node) {
+  final value = _string(node, 'target_runtime');
+  if (!_targetRuntimes.contains(value)) {
+    throw ParseManifestException(
+        'model.quantization.target_runtime: must be one of '
+        '${_targetRuntimes.join('|')}, got "$value"');
+  }
+  return value;
 }
 
 DatasetSpec _dataset(Map<dynamic, dynamic> node) {
