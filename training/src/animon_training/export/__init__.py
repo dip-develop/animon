@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """Export of trained models to INT8 artifacts (TFLM / ESP-DL).
 
-Public surface for steps B/C: :class:`ExportConfig`, the quantization math
+Public surface: :class:`ExportConfig`, the quantization math
 (:func:`quantize_weights_per_channel`, :func:`activation_spec_from_range`,
 :class:`QuantizedMLP`, ...), :func:`calibrate` with its
 :class:`CalibrationResult`, contract validation
-(:func:`validate_params`, :func:`mlp_config_from_params`) and artifact
-emission (:func:`build_artifact`, :func:`load_artifact`, :func:`sha256_file`).
+(:func:`validate_params`, :func:`mlp_config_from_params`), artifact emission
+(:func:`build_artifact`, :func:`load_artifact`, :func:`sha256_file`) and the
+host-side fidelity gate (:func:`fidelity_report`, :class:`FidelityReport`).
 """
 
 from .artifact import (
@@ -39,12 +40,22 @@ from .quantization import (
     quantize_activation_per_tensor,
     quantize_weights_per_channel,
 )
+from .verify import (
+    MAX_ABS_PROB_DEVIATION,
+    MIN_ARGMAX_AGREEMENT,
+    FidelityReport,
+    check_fidelity,
+    fidelity_report,
+)
 
 __all__ = [
     "ACTIVATION_SCHEME_PER_TENSOR_ASYMMETRIC_UINT8",
     "CALIBRATION_METHOD_MIN_MAX",
     "CALIBRATION_METHOD_PERCENTILE",
+    "FidelityReport",
+    "MAX_ABS_PROB_DEVIATION",
     "META_FILE",
+    "MIN_ARGMAX_AGREEMENT",
     "MODEL_FILE",
     "ActivationQuantSpec",
     "CalibrationResult",
@@ -57,10 +68,12 @@ __all__ = [
     "activation_spec_from_range",
     "build_artifact",
     "calibrate",
+    "check_fidelity",
     "constant_activation_spec",
     "dequantize_activation",
     "dequantize_weights",
     "expected_param_shapes",
+    "fidelity_report",
     "load_artifact",
     "mlp_config_from_params",
     "quantize_activation",

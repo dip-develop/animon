@@ -14,6 +14,12 @@ keys are ignored like :meth:`ExportConfig.from_dict`.
 Calibration reuses the training split logic (:mod:`animon_training.data.split`)
 with a fixed seed, so the same dataset always calibrates on the same rows and
 the export is fully reproducible.
+
+``--verify`` runs the fidelity gate (:mod:`animon_training.export.verify`) on the
+validation side of that same split -- rows the calibration never saw -- prints
+the report and exits 3 when a tolerance is missed. It is opt-in because the gate
+needs the dataset's held-out rows and callers exporting from a pipeline may want
+to run it separately; exit code 2 stays reserved for input/usage errors.
 """
 
 from __future__ import annotations
@@ -35,10 +41,15 @@ from .calibrate import calibrate
 from .config import ExportConfig
 from .contract import validate_params
 from .quantization import QuantizedMLP
+from .verify import fidelity_report
 
 # Fixed split seed: export must be reproducible without a --seed flag; the
 # rows need not match the training run's split, only the same train-split logic.
 EXPORT_SPLIT_SEED = 0
+
+# Distinct from the exit code 2 used for input/usage errors: the artifact was
+# written, but it failed the fidelity gate.
+EXIT_FIDELITY_GATE_FAILED = 3
 
 # Relative to the repository root; artifacts are gitignored (decision D-G).
 DEFAULT_OUTPUT_DIR = Path("training/exports")
@@ -67,6 +78,14 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output",
         help=f"artifact output directory (default: {DEFAULT_OUTPUT_DIR}, relative to the repository root)",
+    )
+    parser.add_argument(
+        "--verify",
+        action="store_true",
+        help=(
+            "run the fidelity gate on the dataset's validation split after emission "
+            "and exit 3 when a tolerance is missed"
+        ),
     )
     return parser
 
@@ -130,8 +149,9 @@ def main(argv: list[str] | None = None) -> int:
         data = load_dataset(dataset, manifest_path=manifest)
         train_fraction = train_fraction_from_manifest(manifest)
         rng = np.random.default_rng(EXPORT_SPLIT_SEED)
-        train_idx, _ = split_indices(data.X.shape[0], train_fraction, rng)
+        train_idx, val_idx = split_indices(data.X.shape[0], train_fraction, rng)
         train = slice_dataset(data, train_idx)
+        val = slice_dataset(data, val_idx)
 
         calibration = calibrate(model, train, export_config)
         qnet = QuantizedMLP(model, calibration.activation_specs)
@@ -151,6 +171,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"manifest_hash: {meta['manifest_hash']}")
         print(f"dataset_hash: {meta['dataset_hash']}")
         print(f"calibration rows: {calibration.n_rows}")
+
+        if args.verify:
+            report = fidelity_report(model, qnet, val.X)
+            for line in report.summary().splitlines():
+                print(line)
+            if not report.passed:
+                return EXIT_FIDELITY_GATE_FAILED
         return 0
     except (OSError, ValueError, yaml.YAMLError) as exc:
         print(f"error: {exc}", file=sys.stderr)

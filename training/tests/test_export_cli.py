@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from animon_training.data.loader import load_dataset
+from animon_training.export import cli as export_cli
 from animon_training.export.cli import main
 from animon_training.export.artifact import load_artifact
 from animon_training.models.mlp import MLPConfig
@@ -83,6 +84,67 @@ def test_end_to_end_exports_artifact(tmp_path, trained_checkpoint, capsys):
     pa, ps = loaded.qnet.predict(X)
     assert pa.shape == (4, 7) and ps.shape == (4, 2)
     assert np.all(np.isfinite(pa)) and np.all(np.isfinite(ps))
+
+
+def test_verify_flag_prints_report_and_passes(tmp_path, trained_checkpoint, capsys):
+    dataset, checkpoint = trained_checkpoint
+    out_dir = tmp_path / "exports"
+
+    exit_code = main(
+        [
+            "--manifest",
+            str(BASIC_MANIFEST),
+            "--dataset",
+            str(dataset),
+            "--checkpoint",
+            str(checkpoint),
+            "--output",
+            str(out_dir),
+            "--verify",
+        ]
+    )
+
+    assert exit_code == 0
+    out = capsys.readouterr().out
+    assert "fidelity report (13 samples)" in out
+    assert "gate: PASS" in out
+    # The artifact is still written when the gate runs.
+    assert (out_dir / "model.npz").is_file()
+
+
+def test_verify_flag_fails_on_corrupted_scales(tmp_path, trained_checkpoint, capsys):
+    """A qnet whose scales are 10x off must trip the gate and exit non-zero."""
+    dataset, checkpoint = trained_checkpoint
+    out_dir = tmp_path / "exports"
+
+    original_build = export_cli.build_artifact
+
+    def corrupting_build(qnet, **kwargs):
+        for key in qnet.weight_scales:
+            qnet.weight_scales[key] = qnet.weight_scales[key] * 10.0
+        return original_build(qnet, **kwargs)
+
+    export_cli.build_artifact = corrupting_build
+    try:
+        exit_code = main(
+            [
+                "--manifest",
+                str(BASIC_MANIFEST),
+                "--dataset",
+                str(dataset),
+                "--checkpoint",
+                str(checkpoint),
+                "--output",
+                str(out_dir),
+                "--verify",
+            ]
+        )
+    finally:
+        export_cli.build_artifact = original_build
+
+    assert exit_code == export_cli.EXIT_FIDELITY_GATE_FAILED
+    out = capsys.readouterr().out
+    assert "gate: FAIL" in out
 
 
 def test_too_few_calibration_rows_fails(tmp_path, capsys):
