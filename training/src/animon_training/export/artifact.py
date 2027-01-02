@@ -40,7 +40,7 @@ import yaml
 
 from ..models.mlp import MLP
 from .config import ExportConfig
-from .contract import mlp_config_from_params
+from .contract import mlp_config_from_params, validate_params
 from .quantization import (
     ActivationQuantSpec,
     QuantizedMLP,
@@ -144,10 +144,12 @@ class LoadedArtifact:
 def load_artifact(artifact_dir: str | Path) -> LoadedArtifact:
     """Read an artifact directory back into a :class:`LoadedArtifact`.
 
-    Rebuilds float64 parameters by dequantizing the stored int8 codes (the
-    quantization is idempotent on them, so the reloaded weight codes match the
-    stored ones) and re-applies the stored activation specs. Raises OSError for
-    a missing/incomplete directory and ValueError for inconsistent contents.
+    Rebuilds float64 parameters by dequantizing the stored int8 codes and
+    re-applies the stored activation specs. The reloaded ``qnet`` carries the
+    stored int8 codes and scales verbatim (not re-derived from the float
+    weights), so its predictions match the emitted model bit for bit even when
+    a re-quantized scale would differ by 1 ulp. Raises OSError for a
+    missing/incomplete directory and ValueError for inconsistent contents.
     """
     path = Path(artifact_dir)
     with np.load(path / MODEL_FILE) as npz:
@@ -163,18 +165,36 @@ def load_artifact(artifact_dir: str | Path) -> LoadedArtifact:
             params[layer] = dequantize_weights(array, arrays[f"{layer}_s"])
         elif key.startswith("spec_") and key.endswith("_scale"):
             name = key[len("spec_") : -len("_scale")]
+            zero_point_key = f"spec_{name}_zero_point"
+            if zero_point_key not in arrays:
+                raise ValueError(
+                    f"artifact is missing activation spec key '{zero_point_key}' "
+                    f"for '{name}'"
+                )
             spec_names.add(name)
             specs[name] = ActivationQuantSpec(
                 scale=float(arrays[key]),
-                zero_point=int(arrays[f"spec_{name}_zero_point"]),
+                zero_point=int(arrays[zero_point_key]),
             )
         elif key.endswith("_s"):
+            continue
+        elif key.startswith("spec_") and key.endswith("_zero_point"):
             continue
         else:
             params[key] = array
 
     config = mlp_config_from_params(params)
+    params = validate_params(params, config)
     model = MLP(config)
     model.params = params
     qnet = QuantizedMLP(model, specs)
+    qnet.weight_q = {}
+    qnet.weight_scales = {}
+    for key, array in arrays.items():
+        if key.endswith("_q"):
+            layer = key[:-2]
+            qnet.weight_q[layer] = np.asarray(array, dtype=np.int8)
+            qnet.weight_scales[layer] = np.asarray(
+                arrays[f"{layer}_s"], dtype=np.float64
+            )
     return LoadedArtifact(qnet=qnet, params=params, meta=meta)

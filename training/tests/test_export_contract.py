@@ -71,6 +71,16 @@ def test_non_float64_dtype_is_rejected():
         validate_params(params, config)
 
 
+def test_non_finite_param_is_rejected():
+    config = MLPConfig.from_manifest(BASIC_MANIFEST)
+    params = dict(MLP(config, rng=np.random.default_rng(0)).params)
+    params["W0"] = params["W0"].copy()
+    params["W0"][0, 0] = np.inf
+
+    with pytest.raises(ValueError, match="'W0' must contain only finite values"):
+        validate_params(params, config)
+
+
 def test_expected_shapes_match_manifest_architecture():
     shapes = expected_param_shapes(MLPConfig.from_manifest(BASIC_MANIFEST))
 

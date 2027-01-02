@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from animon_training.data.loader import DatasetArrays
 from animon_training.export import (
     ExportConfig,
     QuantizedMLP,
@@ -17,28 +16,16 @@ from animon_training.export import (
     load_artifact,
     sha256_file,
 )
-from animon_training.models.mlp import MLP
+
+from export_fixtures import small_weight_mlp, synthetic_dataset
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BASIC_MANIFEST = REPO_ROOT / "examples" / "manifests" / "basic.yaml"
 
 
-def _synthetic_dataset(n_rows: int = 128, seed: int = 7) -> DatasetArrays:
-    rng = np.random.default_rng(seed)
-    X = rng.uniform(0.0, 1.0, size=(n_rows, 16))
-    X = np.column_stack([X, rng.uniform(-1.0, 1.0, size=n_rows)])
-    y_actions = np.zeros((n_rows, 7), dtype=np.float64)
-    y_actions[np.arange(n_rows), rng.integers(0, 7, size=n_rows)] = 1.0
-    y_scalars = rng.uniform(0.0, 1.0, size=(n_rows, 2))
-    return DatasetArrays(X=X, y_actions=y_actions, y_scalars=y_scalars)
-
-
 def _qnet(seed: int = 3) -> tuple[QuantizedMLP, int]:
-    net = MLP(rng=np.random.default_rng(seed))
-    for key, value in net.params.items():
-        if key.startswith("W"):
-            net.params[key] = value * 0.3
-    calib = calibrate(net, _synthetic_dataset())
+    net = small_weight_mlp(seed)
+    calib = calibrate(net, synthetic_dataset(n_rows=128))
     return QuantizedMLP(net, calib.activation_specs), calib.n_rows
 
 
@@ -187,3 +174,47 @@ def test_load_artifact_round_trip(tmp_path):
 def test_load_artifact_missing_dir_raises(tmp_path):
     with pytest.raises(OSError):
         load_artifact(tmp_path / "nope")
+
+
+def _rewrite_npz(path: Path, mutate) -> None:
+    with np.load(path) as npz:
+        arrays = {key: npz[key] for key in npz.files}
+    mutate(arrays)
+    np.savez(path, **{key: arrays[key] for key in sorted(arrays)})
+
+
+def test_load_artifact_rejects_missing_weight_code(tmp_path):
+    qnet, n_rows = _qnet()
+    dataset = _write_dataset(tmp_path)
+    build_artifact(
+        qnet,
+        manifest_path=BASIC_MANIFEST,
+        dataset_path=dataset,
+        config=ExportConfig(),
+        output_dir=tmp_path / "artifact",
+        n_calibration_rows=n_rows,
+    )
+    _rewrite_npz(tmp_path / "artifact" / "model.npz", lambda a: a.pop("W1_q"))
+
+    with pytest.raises(ValueError):
+        load_artifact(tmp_path / "artifact")
+
+
+def test_load_artifact_rejects_missing_zero_point(tmp_path):
+    qnet, n_rows = _qnet()
+    dataset = _write_dataset(tmp_path)
+    build_artifact(
+        qnet,
+        manifest_path=BASIC_MANIFEST,
+        dataset_path=dataset,
+        config=ExportConfig(),
+        output_dir=tmp_path / "artifact",
+        n_calibration_rows=n_rows,
+    )
+    _rewrite_npz(
+        tmp_path / "artifact" / "model.npz",
+        lambda a: a.pop("spec_input_zero_point"),
+    )
+
+    with pytest.raises(ValueError, match="spec_input_zero_point"):
+        load_artifact(tmp_path / "artifact")

@@ -80,6 +80,8 @@ def validate_params(
                 f"parameter '{key}' has shape {array.shape}, expected "
                 f"{expected[key]} for this manifest architecture ({arch})"
             )
+        if not np.isfinite(array).all():
+            raise ValueError(f"parameter '{key}' must contain only finite values")
         result[key] = array
     return result
 

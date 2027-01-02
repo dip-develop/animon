@@ -252,3 +252,9 @@ def test_config_file_overrides_export_config(tmp_path, trained_checkpoint, capsy
     assert exit_code == 0
     meta = json.loads((tmp_path / "exports" / "meta.json").read_text(encoding="utf-8"))
     assert meta["calibration_method"] == "percentile"
+
+
+def test_default_output_dir_is_anchored_at_repo_root(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    assert export_cli.DEFAULT_OUTPUT_DIR == REPO_ROOT / "training" / "exports"

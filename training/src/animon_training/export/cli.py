@@ -51,8 +51,9 @@ EXPORT_SPLIT_SEED = 0
 # written, but it failed the fidelity gate.
 EXIT_FIDELITY_GATE_FAILED = 3
 
-# Relative to the repository root; artifacts are gitignored (decision D-G).
-DEFAULT_OUTPUT_DIR = Path("training/exports")
+# Anchored to the repository root so the default lands in the gitignored
+# (decision D-G) directory regardless of the caller's working directory.
+DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parents[4] / "training" / "exports"
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -179,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
             if not report.passed:
                 return EXIT_FIDELITY_GATE_FAILED
         return 0
-    except (OSError, ValueError, yaml.YAMLError) as exc:
+    except (OSError, ValueError, TypeError, yaml.YAMLError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

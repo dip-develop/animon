@@ -17,6 +17,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+# Private math helpers reused deliberately so the QDQ path reproduces the
+# float MLP contract exactly (same softmax/sigmoid rounding).
 from ..models.mlp import MLP, _sigmoid, _softmax
 
 INT8_MAX = 127
