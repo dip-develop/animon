@@ -17,6 +17,7 @@ dev = ["pytest>=8.0"]
 
 [project.scripts]
 animon-train = "animon_training.cli:main"
+animon-export = "animon_training.export.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

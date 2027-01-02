@@ -17,7 +17,7 @@ venv/
 .pytest_cache/
 dist/
 training/checkpoints/
-training/exports/*.tflite
+training/exports/
 
 # ESP-IDF
 firmware/**/build/
